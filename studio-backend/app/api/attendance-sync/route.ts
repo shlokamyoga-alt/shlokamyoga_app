@@ -1,0 +1,4 @@
+// Owner-private Sites service boundary authorizes the scheduled updater. Never proxy this route publicly.
+import {attContext,syncBatch,readAttendance,attendanceHealth} from '../../../lib/attendance';import {errorResponse,StaffError} from '../../../lib/staff-accounts';
+export async function GET(){const c=await attContext();const a=await readAttendance(c.owner);return Response.json({connected:a.connected,...await attendanceHealth(c.owner,a)},{headers:{'Cache-Control':'private, no-store'}})}
+export async function POST(req:Request){try{const c=await attContext();const raw=await req.text();if(raw.length>500)throw new StaffError('Request too large.',413);const p=JSON.parse(raw);if(typeof p.batch!=='string')throw new StaffError('Choose a batch.');return Response.json(await syncBatch(c.owner,p.batch),{headers:{'Cache-Control':'private, no-store'}})}catch(e){return errorResponse(e)}}

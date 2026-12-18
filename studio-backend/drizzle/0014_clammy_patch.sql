@@ -1,0 +1,1 @@
+CREATE INDEX `nutrition_photos_owner_student_day` ON `nutrition_photos` (`owner`,`student`,`day`);

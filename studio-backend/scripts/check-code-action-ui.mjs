@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+import ts from 'typescript';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+registerHooks({resolve(spec,ctx,next){if(spec.startsWith('.')&&!/\.[a-z]+$/.test(spec)){for(const ext of ['.ts','.tsx']){const file=new URL(spec+ext,ctx.parentURL);if(existsSync(file))return next(file.href,ctx)}}return next(spec,ctx)},load(url,ctx,next){if(/\.tsx?$/.test(url))return {format:'module',source:ts.transpileModule(readFileSync(new URL(url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,shortCircuit:true};return next(url,ctx)}});
+const {default:CodeAction}=await import('../app/membership-code-action.tsx');
+const {membershipIssueState}=await import('../lib/student-access-ui.ts');
+const student={id:'test',name:'Veda (test fixture)',phone:'+919000000001',email:'',joined:'2026-10-15',batchId:'b',kind:'Online',notes:'',paused:false,registrationStatus:'active',whatsappConsent:false,emailConsent:false,plans:[{id:'p',start:'2026-10-15',months:1,fee:1000,paid:1000}]};
+const now=Date.parse('2026-10-27T10:00:00+05:30');
+const render=(s,props={})=>renderToStaticMarkup(createElement(CodeAction,{student:s,membership:membershipIssueState(s,true,now),busy:false,loading:false,hasExisting:false,onGenerate:async()=>{},onOpenStudent:()=>{},...props}));
+const ready=render(student);assert(ready.includes('Generate code'));assert(!ready.includes('<details'),'Generate code must never be hidden inside a collapsed details element');assert(!ready.match(/<button[^>]*type="submit"[^>]*>/)[0].includes('disabled'));for(const d of ['15/10/2026','14/11/2026','15/11/2026'])assert(ready.includes(d));
+const blocked=render({...student,plans:[{...student.plans[0],paid:0}]});assert(blocked.includes('Confirm the full payment'));assert(blocked.includes('Review student &amp; payment'));assert(blocked.match(/<button[^>]*type="submit"[^>]*>/)[0].includes('disabled'));
+assert(render(student,{hasExisting:true}).includes('Generate new code'));
+assert(render(student,{busy:true}).includes('Generating…'));
+console.log('Code action UI passed: initial visible/enabled Generate code, exact saved dates, explicit blocked reason with review link, replacement label and submitting state.');
+
+const {default:PauseAction}=await import('../app/student-pause-action.tsx');
+const paused=renderToStaticMarkup(createElement(PauseAction,{paused:true,busy:false,onReview:()=>{}}));assert(paused.includes('Resume student'));assert(paused.includes('role="status"'));assert(!paused.includes('<details'));assert(!paused.match(/<button[^>]*>/)[0].includes('disabled'));assert(renderToStaticMarkup(createElement(PauseAction,{paused:true,busy:true,onReview:()=>{}})).match(/<button[^>]*>/)[0].includes('disabled'));assert(renderToStaticMarkup(createElement(PauseAction,{paused:false,busy:false,onReview:()=>{}})).includes('Pause student'));

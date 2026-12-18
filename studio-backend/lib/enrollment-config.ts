@@ -1,0 +1,3 @@
+export const registrationUrl='https://register.shlokamyoga.com';
+export const enrollmentBatches=[{id:'regular-6am',name:'Regular Yoga · 6 AM',time:'6:00 AM – 7:00 AM',days:'Contact instructor for class days',public:true},{id:'regular-7am',name:'Regular Yoga · 7 AM',time:'7:00 AM – 8:00 AM',days:'Contact instructor for class days',public:true},{id:'weight-loss-10am',name:'Weight Loss Yoga',time:'10:00 AM – 11:00 AM',days:'Contact instructor for class days',public:true}];
+export const enrollmentPlans=[{id:'one-month',label:'1 Month',months:1,enabled:true,prices:{'regular-6am':{fee:1000,mrp:2000},'regular-7am':{fee:1000,mrp:2000},'weight-loss-10am':{fee:2000,mrp:4000}}}];

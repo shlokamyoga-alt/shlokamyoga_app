@@ -1,0 +1,4 @@
+'use client';
+import {useEffect,useState} from 'react';
+import AttendanceDetail,{type StudentPeriod} from '../staff-ui/attendance-detail';
+export default function StudentAttendance(){const [periods,setPeriods]=useState<StudentPeriod[]|null>(null),[error,setError]=useState('');async function load(){setError('');try{const r=await fetch('/api/student/attendance',{cache:'no-store'}),j=await r.json() as {periods:StudentPeriod[],error?:string};if(!r.ok)throw Error(j.error??'Could not load attendance.');setPeriods(j.periods)}catch(e){setError((e as Error).message)}}useEffect(()=>{void load()},[]);return <div>{error?<div className="learn-alert" role="alert">{error}<button onClick={()=>void load()}>Try again</button></div>:periods?<AttendanceDetail periods={periods}/>:<p className="attendance-note">Loading your attendance…</p>}</div>}

@@ -1,0 +1,7 @@
+import {env} from 'cloudflare:workers';
+import {StaffError} from './staff-accounts';
+const encoder=new TextEncoder();
+async function key(){const raw=(env as unknown as {ATTENDANCE_KEY?:string}).ATTENDANCE_KEY;if(!raw||!/^[a-f0-9]{64}$/.test(raw))throw new StaffError('Secure code storage is not configured. Contact the studio owner.',503);return crypto.subtle.importKey('raw',Uint8Array.from(raw.match(/../g)!,x=>parseInt(x,16)),'AES-GCM',false,['encrypt','decrypt']);}
+const aad=(owner:string,account:string,id:string)=>encoder.encode(JSON.stringify(['shlokam-student-pin-v1',owner,account,id]));
+export async function sealCode(code:string,owner:string,account:string,id:string){const iv=crypto.getRandomValues(new Uint8Array(12));const body=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(owner,account,id)},await key(),encoder.encode(code));return JSON.stringify({v:1,iv:Array.from(iv),body:Array.from(new Uint8Array(body))});}
+export async function openCode(ciphertext:string,owner:string,account:string,id:string){try{const data=JSON.parse(ciphertext);const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(data.iv),additionalData:aad(owner,account,id)},await key(),new Uint8Array(data.body));const code=new TextDecoder().decode(clear);if(!/^\d{6}$/.test(code))throw Error();return code;}catch{throw new StaffError('This saved code could not be read. Generate a replacement code.',409);}}

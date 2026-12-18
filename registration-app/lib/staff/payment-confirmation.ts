@@ -1,0 +1,5 @@
+import {isPaidMembership} from './payment-status.ts';
+import type {Student,Plan} from './model.ts';
+import {dateSchema,today} from './model.ts';
+export function paymentTarget(student:Student){return [...student.plans].sort((a,b)=>a.start.localeCompare(b.start)).find(p=>p.paid<p.fee)??[...student.plans].sort((a,b)=>b.start.localeCompare(a.start)).find(p=>p.start<=today())??student.plans[0];}
+export function confirmPayment(student:Student,planId:string,details:{paymentDate:string,paymentMethod:Plan['paymentMethod'],paymentReference?:string}):Student{if(!dateSchema.safeParse(details.paymentDate).success||details.paymentDate>today())throw Error('Enter the actual payment date, up to today.');const target=student.plans.find(p=>p.id===planId);if(!target||target.fee<=0)throw Error('Choose a paid plan with a fee greater than zero.');const next={...student,plans:student.plans.map(p=>p.id===planId?{...p,...details,paid:p.fee}:p)};if(next.registrationStatus==='pending'&&isPaidMembership(next.plans.find(p=>p.id===planId)!))next.registrationStatus='active';return next;}

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+import ts from 'typescript';
+import {createElement} from 'react';import {renderToStaticMarkup} from 'react-dom/server';
+registerHooks({resolve(spec,ctx,next){if(spec.startsWith('.')&&!/\.[a-z]+$/.test(spec)){for(const ext of ['.ts','.tsx']){const u=new URL(spec+ext,ctx.parentURL);if(existsSync(u))return next(u.href,ctx)}}return next(spec,ctx)},load(url,ctx,next){if(/\.tsx?$/.test(url))return {format:'module',source:ts.transpileModule(readFileSync(new URL(url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,shortCircuit:true};return next(url,ctx)}});
+const {contactPhone}=await import('../lib/staff/public-validation.ts');
+assert.equal(contactPhone('9876543210'),'+919876543210');assert.equal(contactPhone('+91 98765 43210'),'+919876543210');assert.equal(contactPhone('+971 50 123 4567'),'+971501234567');assert.equal(contactPhone('+1 (202) 555-0123'),'+12025550123');
+for(const invalid of ['98765','1234567890','501234567','+91 1234567890','+971foo501234567'])assert.equal(contactPhone(invalid),'');
+const {default:AccessCodeInput}=await import('../app/learn/access-code-input.tsx');const markup=renderToStaticMarkup(createElement(AccessCodeInput));assert(markup.includes('type="text"'),'Code must be visible initially');assert(markup.includes('aria-label="Hide access code"'));assert(markup.includes('type="button"'),'Eye control must not submit the login form');assert(markup.includes('autoComplete="one-time-code"'));assert(markup.includes('maxLength="6"'));assert(!markup.includes('name="phone"'));const errors=renderToStaticMarkup(createElement(AccessCodeInput,{error:'Enter six digits'}));assert(errors.includes('aria-invalid="true"'));assert(errors.includes('role="alert"'));assert(errors.includes('Enter six digits'));
+console.log('Simple student login UI passed: plain Indian/international phone validation, visible-by-default six-digit code, labeled non-submit eye control and inline code errors.');

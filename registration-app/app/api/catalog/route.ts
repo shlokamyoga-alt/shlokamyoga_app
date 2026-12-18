@@ -1,0 +1,2 @@
+import {studioRequest} from '../../../lib/bridge';
+export async function GET(){try{const r=await studioRequest('/api/enrollment/catalog');if(!r.ok)throw Error('Studio connection returned HTTP '+r.status);return Response.json(await r.json(),{headers:{'Cache-Control':'no-store'}})}catch(error){console.error('Registration catalog connection failed:',error instanceof Error?error.message:'unknown error');return Response.json({error:'Registration is temporarily unavailable. Please use Talk to us to contact Shlokam Yoga.'},{status:503})}}

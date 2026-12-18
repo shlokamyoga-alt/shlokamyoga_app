@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict';import {enrollmentInput} from '../lib/enrollment-validation.ts';import {studentSchema,emptyState,normalizeStudio} from '../lib/model.ts';
+const input={name:'QA Note Test',phone:'+12025550123',phoneCountry:'US',phoneDial:'1',email:'qa@example.invalid',batchId:'regular-6am',planId:'one-month',start:'2026-10-16',privacyConsent:true,whatsappConsent:false,emailConsent:false,clientHash:'a'.repeat(64),comments:'c'.repeat(2000),healthNotes:'h'.repeat(2000)};
+assert(enrollmentInput.safeParse(input).success);assert(!enrollmentInput.safeParse({...input,comments:'c'.repeat(2001)}).success);
+const student=studentSchema.parse({id:'qa',name:input.name,phone:input.phone,email:input.email,joined:'2026-10-15',batchId:input.batchId,kind:'Online',notes:'Self-registration',comments:input.comments,healthNotes:input.healthNotes,paused:false,registrationStatus:'pending',whatsappConsent:false,emailConsent:false,plans:[{id:'p',start:'2026-10-16',months:1,fee:1000,paid:0}]});assert.equal(student.comments.length,2000);assert.equal(student.healthNotes.length,2000);
+const state=normalizeStudio(emptyState);assert(state.settings.formContent.showComments);assert(!state.settings.formContent.showHealth);
+console.log('Optional comments, full-length health notes and editable form content defaults passed.');
