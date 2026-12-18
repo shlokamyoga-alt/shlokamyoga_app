@@ -12,11 +12,11 @@ const slots=[
 type Slot=typeof slots[number][0];
 type Item={id:string,title:string,source:Slot};
 type Play={recording:string,slot:Slot,date:string,actor:string};
-type Activity={id:string,recording:string,kind:'add'|'play',title:string,slot:Slot,actor:string,date:string};
+type Activity={id:string,recording:string,kind:'add'|'play'|'name'|'live',title:string,slot:Slot|'',actor:string,date:string};
 type ActivityCount={kind:Activity['kind'],actor:string,total:number};
 type Data={records:Item[],plays:Play[],picks?:DailyPick[],dayNames?:{id:string,date:string,title:string}[],live?:{date:string,slot:Slot,title:string,actor:string}[],staff?:{name:string,phone:string,lastLogin:string|null}[],favorites?:Slot[],staffName?:string,activity?:Activity[],activityCounts?:ActivityCount[]};
 const shareLink='https://register.shlokamyoga.com/recordings';
-const label=(v:Slot)=>slots.find(b=>b[0]===v)?.[1];
+const label=(v:Slot|'')=>slots.find(b=>b[0]===v)?.[1];
 const defaultData:Data={records:[],plays:[]};
 class RequestError extends Error{constructor(message:string,public status:number){super(message)}}
 async function call<T>(payload:object,employee=false){
@@ -124,11 +124,11 @@ export default function RecordingTracker({employee=false}:{employee?:boolean}){
  return <div className={'rt-shell'+(employee?' rt-employee':'')}>
   {employee?<p className="rt-kicker">SHLOKAM YOGA · STAFF</p>:null}
   {employee?<h1>Recording Tracker</h1>:null}
-  <div className="rt-intro"><p>{employee?`Signed in as ${data.staffName??'Recording assistant'}. Add recordings or log the batch that watched them.`:'Type the recording names for a date, mark the live batches, and log what the remaining batches watched.'}</p>
-  {loaded&&<dl className="rt-overview"><div><dt>Recordings</dt><dd>{data.records.length}</dd></div><div><dt>Playbacks logged</dt><dd>{data.plays.length}</dd></div>{!employee&&<div><dt>Employee updates</dt><dd>{(data.activityCounts??[]).reduce((total,item)=>total+item.total,0)}</dd></div>}</dl>}</div>
+  <div className="rt-intro"><p>{employee?`Signed in as ${data.staffName??'Recording assistant'}. Manage recording names, live batches, and playback.`:'Type the recording names for a date, mark the live batches, and log what the remaining batches watched.'}</p>
+  {loaded&&<dl className="rt-overview"><div><dt>Recordings</dt><dd>{data.records.length}</dd></div><div><dt>Playbacks logged</dt><dd>{data.plays.length}</dd></div>{<div><dt>Employee updates</dt><dd>{(data.activityCounts??[]).reduce((total,item)=>total+item.total,0)}</dd></div>}</dl>}</div>
   {employee&&<div className="rt-buttons"><button disabled={busy} className="rt-secondary" onClick={async()=>{setBusy(true);try{await call({action:'logout'},true);clearToken();setMessage('');setError('');}catch(e){setError(e instanceof Error?e.message:'Could not sign out.');}finally{setBusy(false);}}}>Sign out</button><details><summary>Add to Home Screen</summary><p>On iPhone, open in Safari and choose Share → Add to Home Screen. On Android, look for Install app or Add to Home screen in Chrome. If the installed app asks you to sign in, use your mobile number and code.</p></details></div>}
   {error&&<p className="rt-error" role="alert">{error}</p>}{loadError&&<p className="rt-error" role="alert">{loadError}</p>}{message&&<p className="rt-message" role="status">{message}</p>}
-  {loaded&&<RecordingDaily date={workDate} onDate={setWorkDate} slots={dailySlots} entries={daily} picks={picks} videos={dayVideos} seen={seen} employee={employee} busy={busy} save={change}/>}
+  {loaded&&<RecordingDaily date={workDate} onDate={setWorkDate} slots={dailySlots} entries={daily} picks={picks} videos={dayVideos} seen={seen} busy={busy} save={change}/>}
   {loaded&&<button type="button" className="rt-secondary rt-library-extra" aria-expanded={showLibrary} onClick={()=>setShowLibrary(!showLibrary)}>{showLibrary?'Hide recording library':'Recording library and activity'}</button>}
   {loaded&&showLibrary&&<div className="rt-add">
    <details className="rt-card"><summary>Add a recording</summary><form className="rt-form" onSubmit={e=>{e.preventDefault();void change({action:'add',title,source},'Recording saved.',v=>{setTitle('');setView('recordings');setSearch('');setExpanded(v.id??'');});}}>
@@ -143,21 +143,21 @@ export default function RecordingTracker({employee=false}:{employee?:boolean}){
     <div className="rt-buttons rt-views" aria-label="Recording views">
      <button type="button" aria-pressed={view==='recordings'} className={view==='recordings'?'':'rt-secondary'} onClick={()=>{setView('recordings');setSearch('');}}>All recordings</button>
      <button type="button" aria-pressed={view==='batches'} className={view==='batches'?'':'rt-secondary'} onClick={()=>{setView('batches');setSearch('');}}>By live batch</button>
-     {!employee&&<button type="button" aria-pressed={view==='activity'} className={view==='activity'?'':'rt-secondary'} onClick={()=>setView('activity')}>Employee activity</button>}
+     {<button type="button" aria-pressed={view==='activity'} className={view==='activity'?'':'rt-secondary'} onClick={()=>setView('activity')}>Employee activity</button>}
     </div>
     {view==='batches'&&<section className="rt-card rt-batch-picker" aria-label="Original live batches">
      <p>Choose the batch where the class was originally taught. Counts show how many live classes you saved from each batch.</p>
      <div className="rt-batches">{batchOrder.map(([slot,time])=><div className="rt-batch-option" key={slot}>
       <button className={liveBatch===slot?'':'rt-secondary'} type="button" aria-pressed={liveBatch===slot} onClick={()=>{setLiveBatch(slot);setExpanded('');setSearch('');}}><strong>{time}</strong><small>{countBySlot.get(slot)??0} live {(countBySlot.get(slot)??0)===1?'recording':'recordings'}</small></button>
-      {!employee&&<button className="rt-secondary rt-star" type="button" title={favorites.includes(slot)?'Unpin batch':'Pin batch'} aria-label={`${favorites.includes(slot)?'Unpin':'Pin'} ${time}`} aria-pressed={favorites.includes(slot)} disabled={busy} onClick={()=>void change({action:'favorite',slot,enabled:!favorites.includes(slot)},favorites.includes(slot)?'Batch unpinned.':'Batch pinned to the top.')}>{favorites.includes(slot)?'★':'☆'}</button>}
+      {<button className="rt-secondary rt-star" type="button" title={favorites.includes(slot)?'Unpin batch':'Pin batch'} aria-label={`${favorites.includes(slot)?'Unpin':'Pin'} ${time}`} aria-pressed={favorites.includes(slot)} disabled={busy} onClick={()=>void change({action:'favorite',slot,enabled:!favorites.includes(slot)},favorites.includes(slot)?'Batch unpinned.':'Batch pinned to the top.')}>{favorites.includes(slot)?'★':'☆'}</button>}
      </div>)}</div>
     </section>}
-    {!employee&&view==='activity'&&<section className="rt-card rt-activity" aria-label="Employee activity">
+    {view==='activity'&&<section className="rt-card rt-activity" aria-label="Employee activity">
      <h2>Employee activity</h2>
-     {(data.activityCounts??[]).length===0?<p>When your employee adds a recording or marks a playback, it will appear here.</p>:<>
-      <dl className="rt-overview">{[...new Set((data.activityCounts??[]).map(a=>a.actor))].map(actor=><div key={actor}><dt>{actor}</dt><dd>{(data.activityCounts??[]).find(a=>a.actor===actor&&a.kind==='add')?.total??0} added · {(data.activityCounts??[]).find(a=>a.actor===actor&&a.kind==='play')?.total??0} marked as played</dd></div>)}</dl>
+     {(data.activityCounts??[]).length===0?<p>Recording names, live batches, and playbacks logged by employees will appear here.</p>:<>
+      <dl className="rt-overview">{[...new Set((data.activityCounts??[]).map(a=>a.actor))].map(actor=><div key={actor}><dt>{actor}</dt><dd>{(data.activityCounts??[]).filter(a=>a.actor===actor&&(a.kind==='add'||a.kind==='name')).reduce((n,a)=>n+a.total,0)} added · {(data.activityCounts??[]).find(a=>a.actor===actor&&a.kind==='play')?.total??0} marked as played · {(data.activityCounts??[]).find(a=>a.actor===actor&&a.kind==='live')?.total??0} live</dd></div>)}</dl>
       <h3>Recent updates</h3>
-      <ul>{(data.activity??[]).map(a=><li key={a.id}><button type="button" className="rt-record-toggle" onClick={()=>{const named=data.dayNames?.find(r=>r.id===a.recording);if(named){setWorkDate(named.date);document.querySelector('.rt-plan')?.scrollIntoView({block:'start'});}else{setView('recordings');setSearch('');setExpanded(a.recording);}}}><span><strong>{a.title}</strong><small>{a.actor} · {a.kind==='add'?'Added recording':'Marked as played'} · {label(a.slot)}</small></span><span className="rt-pill">{displayDate(a.date)}</span></button></li>)}</ul>
+      <ul>{(data.activity??[]).map(a=><li key={a.id}><button type="button" className="rt-record-toggle" onClick={()=>{const named=data.dayNames?.find(r=>r.id===a.recording);if(named||a.kind==='name'||a.kind==='live'){setWorkDate(named?.date??a.date);document.querySelector('.rt-plan')?.scrollIntoView({block:'start'});}else{setView('recordings');setSearch('');setExpanded(a.recording);}}}><span><strong>{a.title}</strong><small>{a.actor} · {{add:'Added recording',name:'Added recording name',live:'Marked Live',play:'Marked as played'}[a.kind]}{label(a.slot)?' · '+label(a.slot):''}</small></span><span className="rt-pill">{displayDate(a.date)}</span></button></li>)}</ul>
      </>}
     </section>}
     {(view==='recordings'||(view==='batches'&&liveBatch))&&<>
@@ -171,7 +171,7 @@ export default function RecordingTracker({employee=false}:{employee?:boolean}){
         <span><strong>{r.title}</strong><small>Original live batch: {label(r.source)}</small></span><span className="rt-pill">{playedCount===7?'Seen by all 8':`${playedCount+1} of 8 seen`} <span aria-hidden="true">{expanded===r.id?'▴':'▾'}</span></span>
        </button>
        {expanded===r.id&&<div className="rt-history">
-        {!employee&&<div className="rt-edit">
+        {<div className="rt-edit">
          {editing?.id===r.id?<form className="rt-form" onSubmit={e=>{e.preventDefault();void change({action:'edit',...editing},'Recording updated.',()=>setEditing(null));}}>
           <label>Recording name<input maxLength={100} required value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/></label>
           <label>Original live batch<select value={editing.source} onChange={e=>setEditing({...editing,source:e.target.value as Slot})}>{slots.map(([s,l])=><option value={s} key={s}>{l}</option>)}</select></label>
@@ -183,9 +183,9 @@ export default function RecordingTracker({employee=false}:{employee?:boolean}){
         <ul aria-label={`Playback history for ${r.title}`}>{slots.map(([slot,time])=>{
          const live=r.source===slot,play=plays.get(`${r.id}:${slot}`);
          return <li key={slot}><div><strong>{time}</strong><div className="rt-row-status"><span className={'rt-status '+(live?'rt-live':play?'rt-played':'rt-new')}>{live?'Live':play?'Played':'Not played'}</span>{!live&&play&&<small>{displayDate(play.date)} · {play.actor}</small>}</div></div>
-          {!live&&(!play?<button type="button" disabled={busy} aria-label={`Mark as played for ${time}`} onClick={()=>void change({action:'mark',id:r.id,slot},`Marked as played for ${time}.`)}>Mark as played</button>:!employee?<div className="rt-buttons rt-play-actions"><button className="rt-secondary" type="button" disabled={busy} aria-label={`Change playback batch from ${time}`} onClick={()=>setCorrecting({id:r.id,from:slot,to:''})}>Change batch</button><button className="rt-secondary" type="button" disabled={busy} aria-label={`Undo playback for ${time}`} onClick={()=>{if(window.confirm('Undo playback for '+time+'?'))void change({action:'undo',id:r.id,slot},'Playback mark removed.');}}>Undo</button></div>:null)}</li>;
+          {!live&&(!play?<button type="button" disabled={busy} aria-label={`Mark as played for ${time}`} onClick={()=>void change({action:'mark',id:r.id,slot},`Marked as played for ${time}.`)}>Mark as played</button>:<div className="rt-buttons rt-play-actions"><button className="rt-secondary" type="button" disabled={busy} aria-label={`Change playback batch from ${time}`} onClick={()=>setCorrecting({id:r.id,from:slot,to:''})}>Change batch</button><button className="rt-secondary" type="button" disabled={busy} aria-label={`Undo playback for ${time}`} onClick={()=>{if(window.confirm('Undo playback for '+time+'?'))void change({action:'undo',id:r.id,slot},'Playback mark removed.');}}>Undo</button></div>)}</li>;
         })}</ul>
-        {!employee&&correcting?.id===r.id&&<form className="rt-form rt-card rt-correction" onSubmit={e=>{e.preventDefault();if(correcting.to)void change({action:'correct-play',id:r.id,slot:correcting.from,to:correcting.to},'Playback batch corrected. Its date stayed the same.',()=>setCorrecting(null));}}>
+        {correcting?.id===r.id&&<form className="rt-form rt-card rt-correction" onSubmit={e=>{e.preventDefault();if(correcting.to)void change({action:'correct-play',id:r.id,slot:correcting.from,to:correcting.to},'Playback batch corrected. Its date stayed the same.',()=>setCorrecting(null));}}>
          <label>Change playback from {label(correcting.from)} to<select value={correcting.to} required onChange={e=>setCorrecting({...correcting,to:e.target.value as Slot|''})}><option value="">Select the correct batch</option>{slots.filter(([s])=>s!==r.source&&!plays.has(`${r.id}:${s}`)).map(([s,l])=><option key={s} value={s}>{l}</option>)}</select></label>
          <div className="rt-buttons"><button disabled={busy||!correcting.to} type="submit">Save playback batch</button><button type="button" className="rt-secondary" onClick={()=>setCorrecting(null)}>Cancel</button></div>
         </form>}

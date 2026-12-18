@@ -7,7 +7,7 @@ export type DailySlot={id:string,time:string};
 export type DailyEntry={key:string,slot:string,date:string,title:string,actor:string,kind:'live'|'play',recording?:string};
 export type DailyPick={date:string,recording:string,color:number};
 type RecordingOption={id:string,title:string,source?:string};
-type DailyProps={date:string;onDate:(date:string)=>void;slots:DailySlot[];entries:DailyEntry[];picks:DailyPick[];videos:RecordingOption[];seen:ReadonlySet<string>;employee:boolean;busy:boolean;save:(payload:object,message:string,done?:()=>void)=>Promise<void>};
+type DailyProps={date:string;onDate:(date:string)=>void;slots:DailySlot[];entries:DailyEntry[];picks:DailyPick[];videos:RecordingOption[];seen:ReadonlySet<string>;busy:boolean;save:(payload:object,message:string,done?:()=>void)=>Promise<void>};
 
 export function dayColors(date:string,entries:DailyEntry[],picks:DailyPick[]){
  const colors=new Map(picks.filter(p=>p.date===date).map(p=>[p.recording,p.color]));
@@ -45,7 +45,7 @@ export function DailySummary({date,entries,picks,slots}:{date:string,entries:Dai
  </div>;
 }
 
-export default function RecordingDaily({date,onDate,slots,entries,picks,videos,seen,employee,busy,save}:DailyProps){
+export default function RecordingDaily({date,onDate,slots,entries,picks,videos,seen,busy,save}:DailyProps){
  const [pick,setPick]=useState(''),[batch,setBatch]=useState(''),[remove,setRemove]=useState('');
  const colors=dayColors(date,entries,picks);
  const entriesToday=entries.filter(item=>item.date===date);
@@ -67,19 +67,19 @@ export default function RecordingDaily({date,onDate,slots,entries,picks,videos,s
    <h3><span>1</span> Recordings for this date</h3>
    {dailyVideos.length>0?<ul className="rt-pick-list">{dailyVideos.map(item=><li key={item.id} className={recordingTone(colors.get(item.id))}>
     <strong>{item.title}</strong><span>{playedIds.has(item.id)?'Played':'Selected'}</span>
-    {!employee&&selectedToday.some(p=>p.recording===item.id)&&!playedIds.has(item.id)&&<button className="rt-secondary" type="button" disabled={busy} aria-label={`Remove ${item.title} from this date`} onClick={()=>void save({action:'day-unpick',id:item.id,date},'Recording removed from this date.')}>Remove</button>}
+    {selectedToday.some(p=>p.recording===item.id)&&!playedIds.has(item.id)&&<button className="rt-secondary" type="button" disabled={busy} aria-label={`Remove ${item.title} from this date`} onClick={()=>void save({action:'day-unpick',id:item.id,date},'Recording removed from this date.')}>Remove</button>}
    </li>)}</ul>:<p>No recording names added for this date.</p>}
-   {!employee&&<form className="rt-pick-form" onSubmit={e=>{e.preventDefault();if(pick.trim())void save({action:'day-name-add',title:pick,date},'Recording name added to this date.',()=>setPick(''));}}>
+   {<form className="rt-pick-form" onSubmit={e=>{e.preventDefault();if(pick.trim())void save({action:'day-name-add',title:pick,date},'Recording name added to this date.',()=>setPick(''));}}>
     <label>Type a recording name<input value={pick} placeholder="e.g. Full Body Yoga" required maxLength={100} disabled={busy||selectedToday.length>=8} onChange={e=>setPick(e.target.value)}/></label>
     <button type="submit" disabled={busy||!pick.trim()||selectedToday.length>=8}>Add recording name</button>
    </form>}
   </section>
   <section className="rt-stage">
    <h3><span>2</span> Live batches</h3>
-   <p>{employee?'Live batches are marked by the studio owner.':'Tap the batches taught live. They are marked Live below immediately.'}</p>
+   <p>Tap the batches taught live. They are marked Live below immediately.</p>
    <div className="rt-live-picks">{slots.map(({id,time})=>{
     const hasLive=entriesToday.some(a=>a.slot===id&&a.kind==='live'),hasReplay=entriesToday.some(a=>a.slot===id&&a.kind==='play');
-    return <button key={id} type="button" className={'rt-secondary'+(hasLive?' rt-tone-live':'')} aria-pressed={hasLive} disabled={busy||employee||hasReplay} onClick={()=>{if(!hasLive)void save({action:'log-live',slot:id,date},'Batch marked Live.');else {setRemove('live:'+date+':'+id);setBatch('');}}}>{hasLive?'✓ ':''}{time}</button>;
+    return <button key={id} type="button" className={'rt-secondary'+(hasLive?' rt-tone-live':'')} aria-pressed={hasLive} disabled={busy||hasReplay} onClick={()=>{if(!hasLive)void save({action:'log-live',slot:id,date},'Batch marked Live.');else {setRemove('live:'+date+':'+id);setBatch('');}}}>{hasLive?'✓ ':''}{time}</button>;
    })}</div>
   </section>
   <section className="rt-stage">
@@ -95,7 +95,7 @@ export default function RecordingDaily({date,onDate,slots,entries,picks,videos,s
      {!items.length&&batch!==id&&<small>No session logged</small>}
      {items.map(item=><div className={'rt-day-entry rt-entry-color '+dailyTone(item,colors)} key={item.key}>
       <div><small>{item.kind==='live'?'Live':'Recording played'} · {item.actor}</small><strong>{item.recording?titles.get(item.recording)??item.title:item.title}</strong></div>
-      {!employee&&(remove===item.key?<div className="rt-day-confirm"><small>Remove this entry?</small><div className="rt-buttons"><button type="button" className="rt-danger-fill" disabled={busy} onClick={()=>void save(item.kind==='live'?{action:'remove-live',date,slot:id}:{action:'undo',id:item.recording,slot:id},'Session entry removed.',()=>setRemove(''))}>Remove</button><button type="button" className="rt-secondary" onClick={()=>setRemove('')}>Cancel</button></div></div>:<button className="rt-secondary rt-danger" type="button" onClick={()=>setRemove(item.key)}>Remove entry</button>)}
+      {(remove===item.key?<div className="rt-day-confirm"><small>Remove this entry?</small><div className="rt-buttons"><button type="button" className="rt-danger-fill" disabled={busy} onClick={()=>void save(item.kind==='live'?{action:'remove-live',date,slot:id}:{action:'undo',id:item.recording,slot:id},'Session entry removed.',()=>setRemove(''))}>Remove</button><button type="button" className="rt-secondary" onClick={()=>setRemove('')}>Cancel</button></div></div>:<button className="rt-secondary rt-danger" type="button" onClick={()=>setRemove(item.key)}>Remove entry</button>)}
      </div>)}
      {!items.length&&batch===id&&<div className="rt-batch-options">{options.length?options.map(item=><button key={item.id} type="button" disabled={busy} className={'rt-secondary '+recordingTone(colors.get(item.id))} onClick={()=>void save({action:'mark',id:item.id,slot:id,date},'Playback saved.',()=>setBatch(''))}>{item.title}</button>):<small>{dailyVideos.length?'No recording names are available for this batch.':'Add recording names for this date first.'}</small>}</div>}
     </section>;
