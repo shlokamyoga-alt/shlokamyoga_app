@@ -11,13 +11,31 @@ const nextConfig: NextConfig =
           },
         },
         webpack(config) {
+          const hostingerRuntime = resolve(
+            process.cwd(),
+            "lib/hostinger-runtime.ts",
+          );
           config.resolve.alias = {
             ...config.resolve.alias,
-            "cloudflare:workers": resolve(
-              process.cwd(),
-              "lib/hostinger-runtime.ts",
-            ),
+            "cloudflare:workers": hostingerRuntime,
           };
+          config.plugins.push({
+            apply(compiler) {
+              compiler.hooks.normalModuleFactory.tap(
+                "HostingerWorkersRuntimeAlias",
+                (factory) => {
+                  factory.hooks.beforeResolve.tap(
+                    "HostingerWorkersRuntimeAlias",
+                    (data) => {
+                      if (data && data.request === "cloudflare:workers") {
+                        data.request = hostingerRuntime;
+                      }
+                    },
+                  );
+                },
+              );
+            },
+          });
           return config;
         },
       }
