@@ -56,6 +56,11 @@ command. Map the public domain to
 Studio subdomain on HTTPS; the public registration app sends its service token
 server-to-server.
 
+For the Hostinger `registration-app` deployment, set `HOSTINGER_BUILD=1` in
+hPanel and keep its output directory set to `.next`. This makes the configured
+`pnpm run build` command use the standalone Next.js build; without the flag it
+continues to use the Cloudflare/Vinext build.
+
 The Studio owner signs in at `/login` using the configured owner email and
 password. `HOSTINGER_OWNER_ID` must remain unchanged after the first use because it
 identifies the workspace. If restoring an existing workspace backup, configure
