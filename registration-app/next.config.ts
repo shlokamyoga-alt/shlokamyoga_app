@@ -1,6 +1,25 @@
 import type { NextConfig } from "next";
 import { resolve } from "node:path";
 
+type ModuleFactory = {
+  hooks: {
+    beforeResolve: {
+      tap(
+        name: string,
+        callback: (data: { request: string } | undefined) => void,
+      ): void;
+    };
+  };
+};
+
+type WebpackCompiler = {
+  hooks: {
+    normalModuleFactory: {
+      tap(name: string, callback: (factory: ModuleFactory) => void): void;
+    };
+  };
+};
+
 const nextConfig: NextConfig =
   process.env.HOSTINGER_BUILD === "1"
     ? {
@@ -20,7 +39,7 @@ const nextConfig: NextConfig =
             "cloudflare:workers": hostingerRuntime,
           };
           config.plugins.push({
-            apply(compiler) {
+            apply(compiler: WebpackCompiler) {
               compiler.hooks.normalModuleFactory.tap(
                 "HostingerWorkersRuntimeAlias",
                 (factory) => {
