@@ -33,29 +33,14 @@ registerHooks({
 });
 
 const { convertSqliteSql } = await import("../lib/hostinger-db.ts");
+const { getHostingerDatabaseConfig } = await import(
+  "../lib/hostinger-db-config.mjs"
+);
 const inputPath = process.argv[2] ? resolve(process.argv[2]) : "";
 if (!inputPath) {
   throw new Error(
     "Pass a SQLite database file or a SQLite SQL export as the first argument.",
   );
-}
-
-const {
-  MYSQL_HOST,
-  MYSQL_PORT,
-  MYSQL_DATABASE,
-  MYSQL_USER,
-  MYSQL_PASSWORD,
-} = process.env;
-if (!MYSQL_HOST || !MYSQL_DATABASE || !MYSQL_USER || !MYSQL_PASSWORD) {
-  throw new Error(
-    "Set MYSQL_HOST, MYSQL_DATABASE, MYSQL_USER, and MYSQL_PASSWORD before importing.",
-  );
-}
-
-const port = MYSQL_PORT ? Number(MYSQL_PORT) : 3306;
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error("MYSQL_PORT must be a valid TCP port.");
 }
 
 const quoteIdentifier = (identifier) => `\`${identifier.replace(/`/g, "``")}\``;
@@ -84,23 +69,7 @@ try {
     .all();
   if (!tables.length) throw new Error("The backup contains no application tables.");
 
-  connection = await createConnection({
-    host: MYSQL_HOST,
-    port,
-    database: MYSQL_DATABASE,
-    user: MYSQL_USER,
-    password: MYSQL_PASSWORD,
-    charset: "utf8mb4",
-    timezone: "Z",
-    supportBigNumbers: true,
-    bigNumberStrings: false,
-    decimalNumbers: true,
-    dateStrings: true,
-    ssl:
-      process.env.MYSQL_SSL === "true"
-        ? { rejectUnauthorized: true }
-        : undefined,
-  });
+  connection = await createConnection(getHostingerDatabaseConfig());
 
   const [existingTables] = await connection.query(
     "SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'",

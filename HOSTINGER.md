@@ -7,12 +7,13 @@ MariaDB 10.6+, and Node.js 22 or newer.
 
 ## Configure the database and secrets
 
-Create a MySQL database and user in hPanel. Set the Studio app's environment
-variables from `studio-backend/.env.hostinger.example`; set the public app's
-variables from `registration-app/.env.hostinger.example`. Use the actual
-private Studio HTTPS origin and the same random `PRIVATE_STUDIO_AUTH` value in
-both apps. Keep passwords and secrets in Hostinger's environment settings, not
-in Git.
+Create a MySQL database and user in hPanel. Hostinger's database setup adds a
+`DATABASE_URL` automatically; the Studio app accepts it or the manual `MYSQL_*`
+settings in `studio-backend/.env.hostinger.example`. Set the remaining Studio
+environment variables from that example and the public app's variables from
+`registration-app/.env.hostinger.example`. Use the actual private Studio HTTPS
+origin and the same random `PRIVATE_STUDIO_AUTH` value in both apps. Keep
+passwords and secrets in Hostinger's environment settings, not in Git.
 
 Set `HOSTINGER_UPLOAD_DIR` to a persistent writable directory outside the
 public web root. This stores student photos and diet PDFs that previously used

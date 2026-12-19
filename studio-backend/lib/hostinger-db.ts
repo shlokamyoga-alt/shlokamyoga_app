@@ -5,6 +5,7 @@ import {
   type ResultSetHeader,
   type RowDataPacket,
 } from "mysql2/promise";
+import { getHostingerDatabaseConfig } from "./hostinger-db-config.mjs";
 
 type BoundValue = string | number | boolean | null | Uint8Array | Date;
 type QueryResult<T> = { results: T[] };
@@ -38,37 +39,10 @@ let pool: Pool | undefined;
 function getPool(): Pool {
   if (pool) return pool;
 
-  const { MYSQL_HOST, MYSQL_PORT, MYSQL_DATABASE, MYSQL_USER, MYSQL_PASSWORD } =
-    process.env;
-  if (!MYSQL_HOST || !MYSQL_DATABASE || !MYSQL_USER || !MYSQL_PASSWORD) {
-    throw new Error(
-      "Hostinger database is not configured. Set MYSQL_HOST, MYSQL_DATABASE, MYSQL_USER, and MYSQL_PASSWORD.",
-    );
-  }
-
-  const port = MYSQL_PORT ? Number(MYSQL_PORT) : 3306;
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error("MYSQL_PORT must be a valid TCP port.");
-  }
-
   pool = createPool({
-    host: MYSQL_HOST,
-    port,
-    database: MYSQL_DATABASE,
-    user: MYSQL_USER,
-    password: MYSQL_PASSWORD,
+    ...getHostingerDatabaseConfig(),
     connectionLimit: 8,
-    charset: "utf8mb4",
-    timezone: "Z",
     flags: ["FOUND_ROWS"],
-    supportBigNumbers: true,
-    bigNumberStrings: false,
-    decimalNumbers: true,
-    dateStrings: true,
-    ssl:
-      process.env.MYSQL_SSL === "true"
-        ? { rejectUnauthorized: true }
-        : undefined,
   });
   return pool;
 }
