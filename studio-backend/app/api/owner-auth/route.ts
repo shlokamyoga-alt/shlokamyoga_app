@@ -3,10 +3,11 @@ import {
   hostingerEnabled,
   hostingerLogoutCookie,
 } from "../../../lib/hostinger-auth";
+import { requestOriginIsTrusted } from "../../../lib/request-origin";
 
 export async function POST(request: Request) {
   if (!hostingerEnabled()) return Response.json({ error: "Not found." }, { status: 404 });
-  if (request.headers.get("origin") !== new URL(request.url).origin) {
+  if (!requestOriginIsTrusted(request)) {
     return Response.json({ error: "Invalid origin." }, { status: 403 });
   }
   const text = await request.text();
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   if (!hostingerEnabled()) return Response.json({ error: "Not found." }, { status: 404 });
-  if (request.headers.get("origin") !== new URL(request.url).origin) {
+  if (!requestOriginIsTrusted(request)) {
     return Response.json({ error: "Invalid origin." }, { status: 403 });
   }
   return Response.json(

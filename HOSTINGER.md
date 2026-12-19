@@ -19,6 +19,12 @@ Set `HOSTINGER_UPLOAD_DIR` to a persistent writable directory outside the
 public web root. This stores student photos and diet PDFs that previously used
 R2. Back up this directory along with the MySQL database.
 
+Set `HOSTINGER_PUBLIC_ORIGINS` in the Studio app to the exact HTTPS origins
+served by it, comma-separated (for example, the bare Studio domain and its
+`www` alias). Studio uses this allowlist to validate browser-originated API
+requests behind Hostinger's reverse proxy. Do not add origins you do not
+control.
+
 ## Initialize and build
 
 In `studio-backend/`, install the locked dependencies and run

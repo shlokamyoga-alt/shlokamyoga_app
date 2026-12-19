@@ -17,7 +17,8 @@
     "db:hostinger-schema": "node scripts/generate-hostinger-schema.mjs",
     "db:hostinger-migrate": "node scripts/generate-hostinger-schema.mjs && node scripts/migrate-hostinger.mjs",
     "db:hostinger-import": "node scripts/import-hostinger-sqlite.mjs",
-    "check:hostinger-sql": "node scripts/check-hostinger-sql.mjs"
+    "check:hostinger-sql": "node scripts/check-hostinger-sql.mjs",
+    "check:hostinger-origin": "node scripts/check-hostinger-origin.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

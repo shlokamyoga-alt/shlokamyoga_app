@@ -3,10 +3,10 @@ import {getChatGPTUser} from '../../chatgpt-auth';
 import {authenticated,errorResponse,StaffError,workspace} from '../../../lib/staff-accounts';
 import {readRecordingRequest,recordingAction,recordingReply} from '../../../lib/recordings';
 import {requirePrivateStudioService} from '../../../lib/private-service';
+import {requestOriginIsTrusted} from '../../../lib/request-origin';
 export async function POST(req:Request){
  try{
-  const origin=req.headers.get('origin');
-  if(origin===new URL(req.url).origin){
+  if(requestOriginIsTrusted(req)){
    const w=await workspace();
    const u=await getChatGPTUser();
    if(u?.userId!==w.owner)throw new StaffError('Only the studio owner can manage recordings.',403);
