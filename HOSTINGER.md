@@ -45,8 +45,10 @@ pnpm build:hostinger
 pnpm start:hostinger
 ```
 
-Configure each Hostinger Node.js app to run the `start:hostinger` package
-script; it uses the `PORT` value supplied by the host. In hPanel, use
+The Hostinger build creates a Next.js standalone server and copies its static
+assets into the standalone bundle. Configure each Hostinger Node.js app to run
+the `start:hostinger` package script; it uses the `PORT` value supplied by the
+host. In hPanel, use
 `npm run start:hostinger` if it expects an npm startup command. Do not use the
 default `npm start`, which intentionally remains the Cloudflare Wrangler
 command. Map the public domain to

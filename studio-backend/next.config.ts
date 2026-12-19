@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 const nextConfig: NextConfig =
   process.env.HOSTINGER_BUILD === "1"
     ? {
+        output: "standalone",
         turbopack: {
           resolveAlias: {
             "cloudflare:workers": "./lib/hostinger-runtime.ts",
