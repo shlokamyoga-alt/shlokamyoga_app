@@ -51,6 +51,18 @@ assert.equal(
   "INSERT INTO diet_products(id,owner,data) VALUES(?,?,?) ON DUPLICATE KEY UPDATE `data`=IF(owner=VALUES(`owner`),VALUES(`data`),`data`)",
 );
 assert.equal(
+  convertSqliteSql(
+    "SELECT record FROM contact_keys WHERE `key`=? AND owner=?",
+  ),
+  "SELECT record FROM contact_keys WHERE `key`=? AND owner=?",
+);
+assert.equal(
+  convertSqliteSql(
+    "INSERT INTO contact_keys(`key`,owner,record) SELECT ?,?,? ON CONFLICT(`key`) DO UPDATE SET record=CASE WHEN record=excluded.record THEN record ELSE NULL END",
+  ),
+  "INSERT INTO contact_keys(`key`,owner,record) SELECT ?,?,? ON DUPLICATE KEY UPDATE record=CASE WHEN record=VALUES(`record`) THEN record ELSE NULL END",
+);
+assert.equal(
   convertSqliteSql("SELECT json_extract(data,'$.phone') FROM demo_bookings"),
   "SELECT JSON_UNQUOTE(JSON_EXTRACT(data,'$.phone')) FROM demo_bookings",
 );
