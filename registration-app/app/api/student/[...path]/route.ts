@@ -1,4 +1,5 @@
 import {studioRequest,clientHash} from '../../../../lib/bridge';
+import {requestOriginIsTrusted} from '../../../../lib/request-origin';
 const cookieName='sy_student';
 const plannerCookie='sy_diet_view';
 const plannerPath='/learn/diet';
@@ -9,7 +10,7 @@ async function handle(req:Request,{params}:{params:Promise<{path:string[]}>}){
  const op=planner||plannerSave?'nutrition':key==='nutrition'&&(get||req.method==='POST')||get&&key==='nutrition/photo'?'nutrition':get&&key==='attendance'?'attendance':get&&key==='me'?'me':req.method==='POST'&&['login','logout','redeem','join'].includes(key)?key:undefined;
  const headers=new Headers({'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'});
  if(!op)return Response.json({error:'Not found.'},{status:404,headers});
- if(!get&&req.headers.get('origin')!==new URL(req.url).origin)return Response.json({error:'Please use the Shlokam Yoga student app.'},{status:403,headers});
+ if(!get&&!requestOriginIsTrusted(req))return Response.json({error:'Please use the Shlokam Yoga student app.'},{status:403,headers});
  const sessionCookie=planner&&new URL(req.url).pathname===plannerPath?plannerCookie:cookieName;
  const session=(req.headers.get('cookie')??'').split(';').map(x=>x.trim()).find(x=>x.startsWith(sessionCookie+'='))?.slice(sessionCookie.length+1)??'';
  if(!session&&key==='diet-planner/document'){

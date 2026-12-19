@@ -1,8 +1,9 @@
 import {studioRequest,clientHash} from '../../../../lib/bridge';
+import {requestOriginIsTrusted} from '../../../../lib/request-origin';
 const cookieName='sy_staff';
 async function handle(req:Request,{params}:{params:Promise<{path:string[]}>}){const {path}=await params;const key=path.join('/');const get=req.method==='GET';let op:string|undefined;
 if(get){op=key==='nutrition'||key==='nutrition/photo'?'nutrition':key==='session'||key==='me'?'me':key==='state'?'state-get':key==='attendance'?'attendance-get':key==='revenue'?'revenue':key==='receipts'?'receipts':key==='team'?'team-get':key==='student-access'?'student-access-get':path.length===2&&path[0]==='receipts'?'receipt-pdf':undefined}else if(req.method==='POST'){op=key==='nutrition'?'nutrition':key==='recovery-reset'?'recovery-reset':key==='demos'?'demos':key==='diets'?'diets':key==='login'?'login':key==='logout'?'logout':key==='attendance'?'attendance-post':key==='team'?'team-post':key==='student-access'?'student-access-post':undefined}else if(req.method==='PUT'&&key==='state')op='state-put';
-if(!op)return Response.json({error:'Not found'},{status:404});if(!get&&req.headers.get('origin')!==new URL(req.url).origin)return Response.json({error:'Please submit from Shlokam Yoga Studio.'},{status:403});
+if(!op)return Response.json({error:'Not found'},{status:404});if(!get&&!requestOriginIsTrusted(req))return Response.json({error:'Please submit from Shlokam Yoga Studio.'},{status:403});
 const session=(req.headers.get('cookie')??'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1)??'';const headers=new Headers({'Cache-Control':'private, no-store','Vary':'Cookie'});
 if(!session&&key==='session')return Response.json({user:null},{headers});if(!session&&op!=='login'&&op!=='logout'&&op!=='recovery-reset')return Response.json({error:'Please sign in.'},{status:401,headers});
 try{let data:unknown;if(!get){const raw=await req.text();if(raw.length>(op==='diets'?6500000:op==='state-put'?1800000:12000))return Response.json({error:'Form too large'},{status:413,headers});data=raw?JSON.parse(raw):{};}

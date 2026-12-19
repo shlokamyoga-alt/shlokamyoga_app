@@ -1,4 +1,5 @@
 import {clientHash,studioRequest} from '../../../lib/bridge';
+import {requestOriginIsTrusted} from '../../../lib/request-origin';
 
 const cookie='sy_recordings_v2';
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie, X-Recording-Portal'};
@@ -6,7 +7,7 @@ const reply=(body:unknown,status=200,session?:string)=>Response.json(body,{statu
  ...headers,'Set-Cookie':cookie+'='+session+'; Path=/api/recordings; HttpOnly; Secure; SameSite=Strict; Max-Age='+(session?2592000:0)
 }});
 export async function POST(req:Request){
- if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Open the tracker on the Shlokam Yoga website.'},403);
+ if(!requestOriginIsTrusted(req))return reply({error:'Open the tracker on the Shlokam Yoga website.'},403);
  const employee=req.headers.get('x-recording-portal')==='staff';
  const cookies=(req.headers.get('cookie')??'').split(';').map(v=>v.trim());
  const get=(name:string)=>cookies.find(v=>v.startsWith(name+'='))?.slice(name.length+1);
