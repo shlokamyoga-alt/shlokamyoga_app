@@ -2,14 +2,19 @@ import {initRecordingStaff,recordingStaffLogin} from '../../../lib/recording-sta
 import {getChatGPTUser} from '../../chatgpt-auth';
 import {authenticated,errorResponse,StaffError,workspace} from '../../../lib/staff-accounts';
 import {readRecordingRequest,recordingAction,recordingReply} from '../../../lib/recordings';
+import {requirePrivateStudioService} from '../../../lib/private-service';
 export async function POST(req:Request){
  try{
-  const origin=req.headers.get('origin'), w=await workspace();
+  const origin=req.headers.get('origin');
   if(origin===new URL(req.url).origin){
+   const w=await workspace();
    const u=await getChatGPTUser();
    if(u?.userId!==w.owner)throw new StaffError('Only the studio owner can manage recordings.',403);
    return recordingReply(await recordingAction(w.owner,await readRecordingRequest(req),{role:'owner'}));
   }
+  const denied=requirePrivateStudioService(req);
+  if(denied)return denied;
+  const w=await workspace();
   const body=await readRecordingRequest(req);
   if(body?.mode==='employee-login'){await initRecordingStaff();return recordingReply(await recordingStaffLogin(w.owner,body.data,body.client));}
   if(body?.mode==='employee')return recordingReply(await recordingAction(w.owner,body.data,{role:'employee',token:typeof body.token==='string'?body.token:''}));

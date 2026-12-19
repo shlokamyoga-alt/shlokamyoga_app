@@ -9,9 +9,15 @@
     "install:ci": "bash scripts/install-pnpm.sh",
     "dev": "node scripts/run-framework.mjs dev",
     "build": "node scripts/run-framework.mjs build",
+    "build:hostinger": "node scripts/build-hostinger.mjs",
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
+    "start:hostinger": "next start --hostname 0.0.0.0",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "db:hostinger-schema": "node scripts/generate-hostinger-schema.mjs",
+    "db:hostinger-migrate": "node scripts/generate-hostinger-schema.mjs && node scripts/migrate-hostinger.mjs",
+    "db:hostinger-import": "node scripts/import-hostinger-sqlite.mjs",
+    "check:hostinger-sql": "node scripts/check-hostinger-sql.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -26,6 +32,7 @@
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
     "lucide-react": "^1.31.0",
+    "mysql2": "^3.14.1",
     "next": "16.3.4",
     "next-themes": "^0.4.6",
     "pdf-lib": "^1.17.1",

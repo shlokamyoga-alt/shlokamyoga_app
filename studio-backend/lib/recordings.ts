@@ -98,7 +98,7 @@ export async function recordingAction(owner:string,input:unknown,access:{role:'o
   return {ok:true};
  }
  if(p.action==='day-pick'){
-  const inserted=await db().prepare('WITH colors(n) AS (VALUES (0),(1),(2),(3),(4),(5),(6),(7)) INSERT OR IGNORE INTO recording_day_picks(owner,date,recording,color) SELECT ?,?,?,n FROM colors WHERE NOT EXISTS (SELECT 1 FROM recording_day_picks WHERE owner=? AND date=? AND color=n) AND EXISTS (SELECT 1 FROM recording_items WHERE owner=? AND id=?)'+writeGate+' ORDER BY n LIMIT 1').bind(owner,p.date,p.id,owner,p.date,owner,p.id,...writeParams).run();
+  const inserted=await db().prepare('INSERT OR IGNORE INTO recording_day_picks(owner,date,recording,color) SELECT ?,?,?,colors.n FROM (SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7) AS colors WHERE NOT EXISTS (SELECT 1 FROM recording_day_picks WHERE owner=? AND date=? AND color=colors.n) AND EXISTS (SELECT 1 FROM recording_items WHERE owner=? AND id=?)'+writeGate+' ORDER BY colors.n LIMIT 1').bind(owner,p.date,p.id,owner,p.date,owner,p.id,...writeParams).run();
   if(!inserted.meta.changes&&!await db().prepare('SELECT color FROM recording_day_picks WHERE owner=? AND date=? AND recording=?').bind(owner,p.date,p.id).first())throw new StaffError('Could not add this recording. Choose an existing recording and keep up to eight per date.',409);
   return {ok:true};
  }
@@ -106,7 +106,7 @@ export async function recordingAction(owner:string,input:unknown,access:{role:'o
   const namedId=crypto.randomUUID();
   const key=p.title.normalize('NFKC').replace(/\s+/g,' ').toLowerCase();
   const [inserted]=await db().batch([
-   db().prepare('WITH colors(n) AS (VALUES (0),(1),(2),(3),(4),(5),(6),(7)) INSERT OR IGNORE INTO recording_day_picks(owner,date,recording,color) SELECT ?,?,?,n FROM colors WHERE NOT EXISTS (SELECT 1 FROM recording_day_picks WHERE owner=? AND date=? AND color=n) AND NOT EXISTS (SELECT 1 FROM recording_day_names WHERE owner=? AND date=? AND title_key=?)'+writeGate+' ORDER BY n LIMIT 1').bind(owner,p.date,namedId,owner,p.date,owner,p.date,key,...writeParams),
+   db().prepare('INSERT OR IGNORE INTO recording_day_picks(owner,date,recording,color) SELECT ?,?,?,colors.n FROM (SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7) AS colors WHERE NOT EXISTS (SELECT 1 FROM recording_day_picks WHERE owner=? AND date=? AND color=colors.n) AND NOT EXISTS (SELECT 1 FROM recording_day_names WHERE owner=? AND date=? AND title_key=?)'+writeGate+' ORDER BY colors.n LIMIT 1').bind(owner,p.date,namedId,owner,p.date,owner,p.date,key,...writeParams),
    db().prepare('INSERT INTO recording_day_names(owner,date,id,title,title_key) SELECT owner,date,recording,?,? FROM recording_day_picks WHERE owner=? AND date=? AND recording=?').bind(p.title,key,owner,p.date,namedId),
    ...(isOwner?[]:[db().prepare("INSERT INTO recording_employee_activity(owner,id,recording,kind,title,slot,actor,date,created) SELECT owner,?,id,'name',title,'',?,date,? FROM recording_day_names WHERE owner=? AND date=? AND id=?").bind(crypto.randomUUID(),actor,now(),owner,p.date,namedId)])
   ]);

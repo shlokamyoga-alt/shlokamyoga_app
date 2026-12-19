@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { hostingerUser, hostingerEnabled } from "../lib/hostinger-auth";
 
 export type ChatGPTUser = {
   userId: string;
@@ -20,6 +21,8 @@ const CALLBACK_PATH = "/callback";
 
 export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
   const requestHeaders = await headers();
+  if (hostingerEnabled()) return hostingerUser(requestHeaders.get("cookie"));
+
   const userId = requestHeaders.get(USER_ID_HEADER);
   const email = requestHeaders.get(USER_EMAIL_HEADER);
   if (!userId || !email) return null;
@@ -50,6 +53,9 @@ export async function requireChatGPTUser(
 
 export function chatGPTSignInPath(returnTo: string): string {
   const safeReturnTo = safeRelativeReturnPath(returnTo);
+  if (hostingerEnabled()) {
+    return `/login?return_to=${encodeURIComponent(safeReturnTo)}`;
+  }
   return `${SIGN_IN_PATH}?return_to=${encodeURIComponent(safeReturnTo)}`;
 }
 

@@ -1,2 +1,3 @@
 import {canonicalState,catalogOf} from '../../../../lib/registrations';import {digest} from '../../../../lib/staff-password';
-export async function GET(){try{const catalog=catalogOf(await canonicalState());return Response.json({...catalog,revision:await digest(JSON.stringify(catalog))},{headers:{'Cache-Control':'no-store'}})}catch{return Response.json({error:'Registration is temporarily unavailable. Contact Shlokam Yoga.'},{status:503})}}
+import {requirePrivateStudioService} from '../../../../lib/private-service';
+export async function GET(request:Request){const denied=requirePrivateStudioService(request);if(denied)return denied;try{const catalog=catalogOf(await canonicalState());return Response.json({...catalog,revision:await digest(JSON.stringify(catalog))},{headers:{'Cache-Control':'no-store'}})}catch{return Response.json({error:'Registration is temporarily unavailable. Contact Shlokam Yoga.'},{status:503})}}
