@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 
 const nextCli = resolve("node_modules/next/dist/bin/next");
-const child = spawn(process.execPath, [nextCli, "build"], {
+const child = spawn(process.execPath, [nextCli, "build", "--webpack"], {
   env: { ...process.env, HOSTINGER_BUILD: "1" },
   stdio: "inherit",
 });
