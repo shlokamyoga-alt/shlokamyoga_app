@@ -5,7 +5,19 @@ const money=(n:number)=>'₹'+n.toLocaleString('en-IN');
 export default function Registration(){const [catalog,setCatalog]=useState<Catalog|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[batch,setBatch]=useState(''),[plan,setPlan]=useState(''),[done,setDone]=useState(false),[error,setError]=useState(''),[errors,setErrors]=useState<Record<string,string>>({}),[name,setName]=useState(''),[phone,setPhone]=useState(''),[start,setStart]=useState(indiaToday()),[notice,setNotice]=useState(''),[stage,setStage]=useState<'selection'|'details'>('selection'),[soundEnabled,setSoundEnabled]=useState(true);
  const selection=useRef({batch:'',plan:''}),request=useRef(0),catalogRef=useRef<Catalog|null>(null);useEffect(()=>{selection.current={batch,plan}},[batch,plan]);
  async function load(background=false){if(background&&!catalogRef.current)return;const run=++request.current;if(!background){setLoading(true);setError('')}try{const r=await fetch('/api/catalog',{cache:'no-store',signal:AbortSignal.timeout(20000)}),j=await r.json() as Catalog&{error?:string};if(!r.ok)throw Error(j.error??'Could not load registration.');if(run!==request.current)return;const urlBatch=!catalogRef.current?timingBatch(j,new URLSearchParams(window.location.search).get('timing')):'';const selected=registrationSelection(j,urlBatch||selection.current.batch,selection.current.plan);selection.current=selected;if(background&&catalogRef.current&&catalogRef.current.revision!==j.revision)setNotice('Registration settings updated. Please review your batch and membership before submitting.');if(!catalogRef.current?.revision||catalogRef.current.revision!==j.revision){catalogRef.current=j;setCatalog(j)}setBatch(selected.batch);setPlan(selected.plan)}catch(e){if(!background)setError((e as Error).message)}finally{if(run===request.current&&!background)setLoading(false)}}
- useEffect(()=>{void load()},[]);
+ useEffect(() => {
+   // Keep public signups on the live service during the Hostinger migration.
+   if (window.location.hostname === 'register.shlokamyoga.com' && window.location.pathname === '/') {
+     const target = new URL('https://shlokam-yoga-join.virtuousmarketingg.chatgpt.site/');
+     const timing = new URLSearchParams(window.location.search).get('timing');
+     if (timing && /^\d{1,2}:\d{2}-\d{1,2}:\d{2}(AM|PM)$/i.test(timing)) {
+       target.searchParams.set('timing', timing);
+     }
+     window.location.replace(target.href);
+     return;
+   }
+   void load();
+ },[]);
  useEffect(()=>{if(busy||done)return;const refresh=()=>{if(document.visibilityState==='visible')void load(true)};window.addEventListener('focus',refresh);window.addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',refresh);const timer=setInterval(refresh,30000);return()=>{window.removeEventListener('focus',refresh);window.removeEventListener('pageshow',refresh);document.removeEventListener('visibilitychange',refresh);clearInterval(timer)}},[busy,done]);
 
  const v=catalog?.formContent,b=catalog?.business,chosen=catalog?.batches.find(b=>b.id===batch),plans=catalog?.plans.filter(p=>p.prices[batch])??[],membership=plans.find(p=>p.id===plan)??plans[0],price=membership?.prices[batch],contact=b?.contact??'9346994065',digits=contact.replace(/\D/g,''),chat='https://wa.me/'+(digits.length===10?'91':'')+digits;
